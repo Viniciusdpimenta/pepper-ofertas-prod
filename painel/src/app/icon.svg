@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+ <title>Pepper Ofertas</title>
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <path id="pepper" d="M4 46C19 53 20 44 22 29C24 15 35 10 46 15Q47 4 57 4L59 10Q51 10 51 18Q61 22 60 31L54 29C50 48 28 70 4 46Z" fill="#ff2019" stroke="#fff8df" stroke-width="6"/>
+  <path d="M5 46Q33 61 51 24L55 27C51 48 29 70 5 46Z" fill="#c50016"/>
+  <path d="M26 21Q33 10 46 15Q47 4 57 4L59 10Q51 10 51 18Q61 22 60 31L46 24L36 27L38 20Z" fill="#75cd0b" stroke="#472011" stroke-width="2.6"/>
+  <path d="M4 46C19 53 20 44 22 29Q23 23 27 19M60 31L54 29C50 48 28 70 4 46" stroke="#730012" stroke-width="2.6" fill="none"/>
+  <path d="M24 40Q26 27 31 25" stroke="#fff" stroke-width="4" fill="none"/>
+  <path d="M31 32L31 34M44 32L44 34" stroke="#530414" stroke-width="4.5"/>
+  <path d="M31 39Q35 47 42 39Z" fill="#530414" stroke="#530414" stroke-width="2.5"/>
+ </g>
+</svg>

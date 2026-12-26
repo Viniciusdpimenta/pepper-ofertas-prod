@@ -1,0 +1,89 @@
+name: pega-ofertas
+
+services:
+  painel:
+    image: pega-ofertas-painel:pepper57-shopee-autonomo
+    container_name: pega-ofertas-painel
+    restart: unless-stopped
+    user: "${PEGA_UID}:${PEGA_GID}"
+    environment:
+      NODE_ENV: production
+      HOME: /tmp
+      TZ: America/Sao_Paulo
+      PEGA_FUSO: America/Sao_Paulo
+      PEGA_DADOS_DIR: /app/dados
+      PEGA_HISTORICO_GEMINI: /app/historico-comercial/historico-gemini.json
+      PEGA_HOSTS_PERMITIDOS: painel,seu-dominio.com
+      WHATSAPP_URL: http://whatsapp:4320
+      NEXT_TELEMETRY_DISABLED: "1"
+    command:
+      - node
+      - node_modules/next/dist/bin/next
+      - start
+      - -H
+      - 0.0.0.0
+    ports:
+      - "127.0.0.1:13000:3000"
+    volumes:
+      - ./dados:/app/dados
+      - ./supervisor/comercial:/app/historico-comercial:ro
+    networks:
+      - exclusiva
+    mem_limit: 1g
+    cpus: 1.0
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  whatsapp:
+    image: pega-ofertas-whatsapp:pepper46-bot-antilink
+    container_name: pega-ofertas-whatsapp
+    restart: unless-stopped
+    user: "${PEGA_UID}:${PEGA_GID}"
+    working_dir: /estado
+    environment:
+      NODE_ENV: production
+      HOME: /tmp
+      TZ: America/Sao_Paulo
+      APP_URL: http://painel:3000
+      WHATSAPP_HOST: 0.0.0.0
+      WHATSAPP_PORT: "4320"
+      PEGA_DADOS_DIR: /segredo
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export WHATSAPP_TOKEN="$$(cat /segredo/segredo-interno)"
+        exec /app/node_modules/.bin/tsx --tsconfig /app/tsconfig.json /app/src/index.ts
+    volumes:
+      - ./estado-whatsapp:/estado
+      - type: bind
+        source: ./dados/segredo-interno
+        target: /segredo/segredo-interno
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - exclusiva
+    mem_limit: 768m
+    cpus: 1.0
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  exclusiva:
+    name: pega-ofertas-exclusiva
+    driver: bridge

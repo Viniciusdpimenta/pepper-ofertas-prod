@@ -1,0 +1,21 @@
+FROM node:22-bookworm-slim
+
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+RUN chmod a+r /app/next.config.ts /app/package.json /app/TERMOS.md && chmod -R a+rX /app/public
+
+ENV NODE_ENV=production
+EXPOSE 3000
+
+CMD ["npx", "next", "start", "-H", "0.0.0.0"]
