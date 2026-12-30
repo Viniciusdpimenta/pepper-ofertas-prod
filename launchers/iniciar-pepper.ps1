@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference = "Stop"
+﻿param([switch]$Silencioso)
+$ErrorActionPreference = "Stop"
 $base = Split-Path -Parent $PSScriptRoot
 $logs = "$base\logs"
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
@@ -32,13 +33,13 @@ $waEnv = @{
     PEGA_DADOS_DIR  = "$base\dados"
     WHATSAPP_TOKEN  = $waToken
 }
-$waCmd = "`$env:NODE_ENV='production'; `$env:TZ='America/Sao_Paulo'; `$env:APP_URL='http://127.0.0.1:3000'; `$env:WHATSAPP_HOST='127.0.0.1'; `$env:WHATSAPP_PORT='4320'; `$env:PEGA_DADOS_DIR='$base\dados'; `$env:WHATSAPP_TOKEN='$waToken'; Set-Location '$base\estado-whatsapp'; & '$base\whatsapp\node_modules\.bin\tsx.cmd' --tsconfig '$base\whatsapp\tsconfig.json' '$base\whatsapp\src\index.ts' *>> '$logs\whatsapp.log'"
+$waCmd = "`$env:NODE_ENV='production'; `$env:TZ='America/Sao_Paulo'; `$env:APP_URL='http://127.0.0.1:3000'; `$env:WHATSAPP_HOST='127.0.0.1'; `$env:WHATSAPP_PORT='4320'; `$env:PEGA_DADOS_DIR='$base\dados'; `$env:WHATSAPP_TOKEN='$waToken'; Set-Location '$base\estado-whatsapp'; cmd /c `"`"$base\whatsapp\node_modules\.bin\tsx.cmd`" --tsconfig `"$base\whatsapp\tsconfig.json`" `"$base\whatsapp\src\index.ts`" >> `"$logs\whatsapp.log`" 2>&1`""
 $pWa = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-WindowStyle", "Hidden", "-Command", $waCmd) -PassThru
 $pWa.Id | Set-Content "$logs\whatsapp.pid"
 
 # 2) Subir Painel Next.js (porta 3000)
 Write-Host "[2/2] Iniciando Painel Pepper Ofertas (http://localhost:3000)..." -ForegroundColor Cyan
-$pCmd = "`$env:NODE_ENV='production'; `$env:TZ='America/Sao_Paulo'; `$env:PEGA_FUSO='America/Sao_Paulo'; `$env:PEGA_DADOS_DIR='$base\dados'; `$env:PEGA_HISTORICO_GEMINI='$base\historico-comercial\historico-gemini.json'; `$env:PEGA_HOSTS_PERMITIDOS='localhost,127.0.0.1'; `$env:NEXT_PUBLIC_APP_URL='http://localhost:3000'; `$env:WHATSAPP_URL='http://127.0.0.1:4320'; `$env:TESSDATA_PREFIX='$base\tessdata'; `$env:NEXT_TELEMETRY_DISABLED='1'; Set-Location '$base\painel'; & node 'node_modules\next\dist\bin\next' start -H 127.0.0.1 -p 3000 *>> '$logs\painel.log'"
+$pCmd = "`$env:NODE_ENV='production'; `$env:TZ='America/Sao_Paulo'; `$env:PEGA_FUSO='America/Sao_Paulo'; `$env:PEGA_DADOS_DIR='$base\dados'; `$env:PEGA_HISTORICO_GEMINI='$base\historico-comercial\historico-gemini.json'; `$env:PEGA_HOSTS_PERMITIDOS='localhost,127.0.0.1'; `$env:NEXT_PUBLIC_APP_URL='http://localhost:3000'; `$env:WHATSAPP_URL='http://127.0.0.1:4320'; `$env:TESSDATA_PREFIX='$base\tessdata'; `$env:NEXT_TELEMETRY_DISABLED='1'; Set-Location '$base\painel'; cmd /c `"node node_modules\next\dist\bin\next start -H 127.0.0.1 -p 3000 >> `"$logs\painel.log`" 2>&1`""
 $pPainel = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-WindowStyle", "Hidden", "-Command", $pCmd) -PassThru
 $pPainel.Id | Set-Content "$logs\painel.pid"
 
@@ -70,6 +71,6 @@ if ($okWa) {
 } else {
     Write-Host "WhatsApp ainda nao subiu — veja $logs\whatsapp.log" -ForegroundColor Red
 }
-if ($okPainel) {
+if ($okPainel -and -not $Silencioso) {
     Start-Process "http://localhost:3000"
 }

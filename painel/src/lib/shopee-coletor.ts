@@ -91,16 +91,19 @@ async function buscarCategoriaShopee(
   cred: { appId: string; secret: string }
 ): Promise<{ ok: true; nodes: ShopeeNode[]; sortUsado: number } | { ok: false; erro: string }> {
   let ultimoErro = "Erro desconhecido na Shopee.";
-  for (let i = 0; i < cat.sort.length; i++) {
-    const st = cat.sort[i];
-    const query = `{ productOfferV2(productCatId: ${cat.id}, sortType: ${st}, page: ${page}, limit: ${LIMITE_POR_QUERY}) { nodes { itemId shopId productName priceMin priceMax priceDiscountRate commissionRate sales ratingStar imageUrl productLink offerLink } } }`;
+  const tentativas: Array<{ pg: number; st: number }> = cat.sort.map((st) => ({ pg: page, st }));
+  // Se estiver em p2/p3 e o backend da Shopee der erro intermitente [10000], tenta fallback em p1
+  if (page > 1) tentativas.push({ pg: 1, st: cat.sort[0] });
+  for (let i = 0; i < tentativas.length; i++) {
+    const { pg, st } = tentativas[i];
+    const query = `{ productOfferV2(productCatId: ${cat.id}, sortType: ${st}, page: ${pg}, limit: ${LIMITE_POR_QUERY}) { nodes { itemId shopId productName priceMin priceMax priceDiscountRate commissionRate sales ratingStar imageUrl productLink offerLink } } }`;
     const resp = await consultaShopee<{ productOfferV2?: { nodes?: ShopeeNode[] } }>(query, cred, 12_000);
     if (resp.ok) {
       return { ok: true, nodes: resp.data.productOfferV2?.nodes || [], sortUsado: st };
     }
     ultimoErro = resp.erro;
-    // error [10000] costuma ser intermitente no backend da Shopee: pequena pausa e tenta próximo sortType
-    if (i < cat.sort.length - 1) await dormir(350);
+    // error [10000] costuma ser intermitente no backend da Shopee: backoff crescente antes da proxima tentativa
+    if (i < tentativas.length - 1) await dormir(600 + i * 400);
   }
   return { ok: false, erro: ultimoErro };
 }
